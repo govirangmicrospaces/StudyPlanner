@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Study Planner - Exam Schedule & Revision Tracker</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%234b7bff' d='M12,3L1,9L12,15L21,10.09V17H23V9M5,13.18V17.18L12,21L19,17.18V13.18L12,17L5,13.18Z'/></svg>" />
+    
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --text: #1a202c;
+        --muted: #4a5568;
+        --border: #e2e8f0;
+        --primary: #4b7bff;
+        --primary-contrast: #ffffff;
+        --ok: #2ecc71;
+        --warn: #f1c40f;
+        --error: #ff4d4f;
+        --focus: #8ab4ff;
+        --radius: 12px;
+        --shadow: 0 4px 16px rgba(0,0,0,0.1);
+        --font: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        
+        --status-not-started: #e0e0e0;
+        --status-in-progress: #ffd54f;
+        --status-completed: #66bb6a;
+        --difficulty-easy: #81c784;
+        --difficulty-medium: #ffb74d;
+        --difficulty-hard: #e57373;
+      }
+
+      :root.dark {
+        --bg: #0f1113;
+        --surface: #15181b;
+        --text: #e7e9ee;
+        --muted: #a9b0bb;
+        --border: #2a2f36;
+        --shadow: 0 4px 16px rgba(0,0,0,0.3);
+        
+        --status-not-started: #424242;
+        --status-in-progress: #f9a825;
+        --status-completed: #388e3c;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.5 var(--font);
+        min-height: 100vh;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+
+      .brand { 
+        display: flex; 
+        align-items: center; 
+        gap: 10px; 
+      }
+      .title { 
+        font-size: 18px; 
+        margin: 0; 
+        font-weight: 600;
+      }
+
+      .header-actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .main { 
+        padding: 20px; 
+        max-width: 1400px; 
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+
+      @media (max-width: 1200px) {
+        .main {
+          grid-template-columns: 1fr;
+          max-width: 900px;
+        }
+      }
+
+      .settings-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        box-shadow: var(--shadow);
+        height: fit-content;
+        position: sticky;
+        top: 100px;
+      }
+
+      .content-area {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        box-shadow: var(--shadow);
+      }
+
+      .section-title {
+        font-size: 16px;
+        font-weight: 700;
+        margin: 0 0 16px 0;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .form-group {
+        margin-bottom: 16px;
+      }
+
+      .form-label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: var(--text);
+        font-size: 13px;
+      }
+
+      .form-input, .form-textarea, .form-select {
+        width: 100%;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 10px 12px;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        font-family: inherit;
+      }
+
+      .form-input:focus, .form-textarea:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(75, 123, 255, 0.1);
+      }
+
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 10px 16px;
+        cursor: pointer;
+        font-size: 13px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        font-weight: 600;
+        justify-content: center;
+      }
+
+      .btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-contrast);
+      }
+
+      .btn.success {
+        background: var(--ok);
+        border-color: var(--ok);
+        color: var(--primary-contrast);
+      }
+
+      .btn:hover:not(:disabled) {
+        opacity: 0.9;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .btn-group {
+        display: flex;
+        gap: 8px;
+        margin: 16px 0;
+      }
+
+      .theme-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 8px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.2s ease;
+      }
+
+      .theme-btn:hover {
+        background: var(--primary);
+        color: var(--primary-contrast);
+        border-color: var(--primary);
+      }
+
+      /* Toast Notification System */
+      .toast-container {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        pointer-events: none;
+      }
+
+      .toast {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 20px;
+        box-shadow: var(--shadow);
+        max-width: 400px;
+        min-width: 300px;
+        transform: translateX(450px);
+        transition: all 0.3s ease;
+        pointer-events: auto;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .toast.show {
+        transform: translateX(0);
+      }
+
+      .toast.success {
+        border-left: 4px solid var(--ok);
+      }
+
+      .toast.error {
+        border-left: 4px solid var(--error);
+      }
+
+      .toast.info {
+        border-left: 4px solid var(--primary);
+      }
+
+      .toast-icon {
+        font-size: 20px;
+        margin-top: 2px;
+      }
+
+      .toast-content {
+        flex: 1;
+      }
+
+      .toast-title {
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+
+      .toast-message {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+
+      .toast-close {
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 18px;
+        padding: 0;
+        margin-left: 8px;
+      }
+
+      /* Stats Cards */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+
+      .stat-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 8px;
+      }
+
+      .stat-label {
+        font-size: 13px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      /* Exam Schedule */
+      .exam-item {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 12px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 16px;
+        align-items: center;
+        transition: all 0.2s ease;
+      }
+
+      .exam-item:hover {
+        border-color: var(--primary);
+        box-shadow: 0 2px 8px rgba(75, 123, 255, 0.15);
+      }
+
+      .exam-date {
+        text-align: center;
+        padding: 12px;
+        background: var(--primary);
+        color: var(--primary-contrast);
+        border-radius: 8px;
+        min-width: 80px;
+      }
+
+      .exam-date-day {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .exam-date-month {
+        font-size: 12px;
+        text-transform: uppercase;
+        opacity: 0.9;
+      }
+
+      .exam-info {
+        flex: 1;
+      }
+
+      .exam-subject {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 4px;
+      }
+
+      .exam-time {
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .exam-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .exam-actions button {
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+
+      /* Revision Tracker */
+      .revision-item {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 12px;
+        transition: all 0.2s ease;
+      }
+
+      .revision-item:hover {
+        border-color: var(--primary);
+        box-shadow: 0 2px 8px rgba(75, 123, 255, 0.15);
+      }
+
+      .revision-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+      }
+
+      .revision-topic {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        flex: 1;
+      }
+
+      .revision-meta {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+
+      .revision-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .badge-status {
+        border: 1px solid var(--border);
+      }
+
+      .badge-difficulty {
+        color: white;
+      }
+
+      .difficulty-easy {
+        background: var(--difficulty-easy);
+      }
+
+      .difficulty-medium {
+        background: var(--difficulty-medium);
+      }
+
+      .difficulty-hard {
+        background: var(--difficulty-hard);
+      }
+
+      .status-not-started {
+        background: var(--status-not-started);
+        color: var(--text);
+      }
+
+      .status-in-progress {
+        background: var(--status-in-progress);
+        color: #000;
+      }
+
+      .status-completed {
+        background: var(--status-completed);
+        color: white;
+      }
+
+      .revision-method {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      .revision-progress {
+        width: 100%;
+        height: 6px;
+        background: var(--border);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+
+      .revision-progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary), var(--ok));
+        transition: width 0.3s ease;
+        border-radius: 3px;
+      }
+
+      .revision-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .revision-actions button {
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+
+      /* Modal System */
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+
+      .modal-overlay.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .modal {
+        background: var(--surface);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        max-width: 600px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+        transform: scale(0.9);
+        transition: transform 0.3s ease;
+      }
+
+      .modal-overlay.show .modal {
+        transform: scale(1);
+      }
+
+      .modal-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .modal-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0;
+        color: var(--text);
+      }
+
+      .modal-body {
+        padding: 24px;
+      }
+
+      .modal-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+        padding: 20px 24px;
+        border-top: 1px solid var(--border);
+      }
+
+      /* Empty State */
+      .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--muted);
+      }
+
+      .empty-state-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+        opacity: 0.5;
+      }
+
+      .empty-state-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: var(--text);
+      }
+
+      .empty-state-message {
+        font-size: 14px;
+        margin-bottom: 20px;
+      }
+
+      /* Print Styles */
+      @media print {
+        @page {
+          margin: 20mm;
+          size: A4;
+        }
+        
+        body { 
+          background: white !important; 
+        }
+        
+        .header, .settings-panel, .toast-container, .modal-overlay, 
+        .exam-actions, .revision-actions, .btn-group, .theme-btn { 
+          display: none !important; 
+        }
+        
+        .main { 
+          display: block !important; 
+          max-width: none !important; 
+          padding: 0 !important; 
+        }
+        
+        .card {
+          break-inside: avoid;
+          box-shadow: none !important;
+        }
+        
+        * { 
+          --shadow: none !important; 
+        }
+      }
+
+      @media (max-width: 768px) {
+        .main { padding: 12px; }
+        .form-row { grid-template-columns: 1fr; }
+        .stats-grid { grid-template-columns: 1fr; }
+        .exam-item { grid-template-columns: auto 1fr; }
+        .exam-actions { grid-column: 1 / -1; }
+        .toast-container { right: 10px; }
+        .toast { min-width: 280px; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Modal Overlay -->
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 class="modal-title" id="modalTitle">Modal Title</h3>
+        </div>
+        <div class="modal-body" id="modalBody">
+          Modal content here
+        </div>
+        <div class="modal-actions" id="modalActions">
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn primary" id="modalConfirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="header">
+      <div class="brand">
+        <h1 class="title">📚 Study Planner</h1>
+      </div>
+      <div class="header-actions">
+        <button class="btn success" onclick="printStudyPlan()">🖨️ Print Study Plan</button>
+        <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme">🌓</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Settings Panel -->
+      <div class="settings-panel">
+        <!-- Add Exam -->
+        <div class="form-section">
+          <div class="section-title">➕ Add Exam</div>
+          
+          <div class="form-group">
+            <label class="form-label">Subject Name</label>
+            <input type="text" class="form-input" id="examSubject" placeholder="e.g., Mathematics">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Exam Date</label>
+              <input type="date" class="form-input" id="examDate">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Exam Time</label>
+              <input type="time" class="form-input" id="examTime" value="09:00">
+            </div>
+          </div>
+
+          <button class="btn primary" onclick="addExam()" style="width: 100%;">
+            📅 Add Exam
+          </button>
+        </div>
+
+        <!-- Add Revision Topic -->
+        <div class="form-section" style="margin-top: 24px;">
+          <div class="section-title">📝 Add Revision Topic</div>
+          
+          <div class="form-group">
+            <label class="form-label">Topic Name</label>
+            <input type="text" class="form-input" id="topicName" placeholder="e.g., Calculus - Integration">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Subject</label>
+            <select class="form-select" id="topicSubject">
+              <option value="">Select subject...</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Difficulty</label>
+              <select class="form-select" id="topicDifficulty">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select class="form-select" id="topicStatus">
+                <option value="not-started" selected>Not Started</option>
+                <option value="in-progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Revision Method</label>
+            <select class="form-select" id="topicMethod">
+              <option value="notes">Read Notes</option>
+              <option value="practice">Practice Questions</option>
+              <option value="video">Watch Videos</option>
+              <option value="flashcards">Flashcards</option>
+              <option value="mock-test">Mock Test</option>
+              <option value="group-study">Group Study</option>
+            </select>
+          </div>
+
+          <button class="btn primary" onclick="addRevisionTopic()" style="width: 100%;">
+            ✏️ Add Topic
+          </button>
+        </div>
+
+        <!-- Actions -->
+        <div class="btn-group" style="margin-top: 24px;">
+          <button class="btn" onclick="saveData()">💾 Save</button>
+          <button class="btn" onclick="loadData()">📂 Load</button>
+          <button class="btn" onclick="clearData()">🗑️ Clear</button>
+        </div>
+      </div>
+
+      <!-- Main Content Area -->
+      <div class="content-area">
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="totalExams">0</div>
+            <div class="stat-label">Total Exams</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="daysUntilNext">-</div>
+            <div class="stat-label">Days Until Next</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="totalTopics">0</div>
+            <div class="stat-label">Topics to Revise</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="completedTopics">0</div>
+            <div class="stat-label">Topics Completed</div>
+          </div>
+        </div>
+
+        <!-- Exam Schedule -->
+        <div class="card">
+          <div class="section-title">📅 Exam Schedule</div>
+          <div id="examSchedule">
+            <div class="empty-state">
+              <div class="empty-state-icon">📅</div>
+              <div class="empty-state-title">No Exams Scheduled</div>
+              <div class="empty-state-message">Add your first exam to get started with your study plan</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Revision Tracker -->
+        <div class="card">
+          <div class="section-title">✏️ Revision Tracker</div>
+          
+          <!-- Filter Tabs -->
+          <div class="btn-group" style="margin-bottom: 20px;">
+            <button class="btn" onclick="filterRevision('all')" id="filterAll">All</button>
+            <button class="btn" onclick="filterRevision('not-started')" id="filterNotStarted">Not Started</button>
+            <button class="btn" onclick="filterRevision('in-progress')" id="filterInProgress">In Progress</button>
+            <button class="btn" onclick="filterRevision('completed')" id="filterCompleted">Completed</button>
+          </div>
+
+          <div id="revisionTracker">
+            <div class="empty-state">
+              <div class="empty-state-icon">✏️</div>
+              <div class="empty-state-title">No Revision Topics</div>
+              <div class="empty-state-message">Add topics to track your revision progress</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      // Global Data
+      let studyData = {
+        exams: [],
+        revisionTopics: [],
+        currentFilter: 'all'
+      };
+
+      // Toast Notification System
+      function showToast(title, message, type = 'info', duration = 5000) {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+
+        toast.innerHTML = `
+          <div class="toast-icon">${icons[type]}</div>
+          <div class="toast-content">
+            <div class="toast-title">${title}</div>
+            <div class="toast-message">${message}</div>
+          </div>
+          <button class="toast-close" onclick="removeToast(this.parentElement)">×</button>
+        `;
+
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.add('show'), 10);
+        setTimeout(() => removeToast(toast), duration);
+      }
+
+      function removeToast(toast) {
+        if (!toast) return;
+        toast.classList.remove('show');
+        setTimeout(() => {
+          if (toast.parentElement) {
+            toast.parentElement.removeChild(toast);
+          }
+        }, 300);
+      }
+
+      // Modal System
+      function showModal(title, body, actions = null) {
+        const overlay = document.getElementById('modalOverlay');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        const modalActions = document.getElementById('modalActions');
+        
+        modalTitle.textContent = title;
+        modalBody.innerHTML = body;
+        
+        if (actions) {
+          modalActions.innerHTML = actions;
+        } else {
+          modalActions.innerHTML = '<button class="btn" onclick="closeModal()">Close</button>';
+        }
+        
+        overlay.classList.add('show');
+      }
+
+      function closeModal() {
+        document.getElementById('modalOverlay').classList.remove('show');
+      }
+
+      // Theme Toggle
+      function toggleTheme() {
+        document.documentElement.classList.toggle('dark');
+        localStorage.setItem('studyPlannerTheme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      }
+
+      function loadTheme() {
+        const savedTheme = localStorage.getItem('studyPlannerTheme');
+        if (savedTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      }
+
+      // Add Exam
+      function addExam() {
+        const subject = document.getElementById('examSubject').value.trim();
+        const date = document.getElementById('examDate').value;
+        const time = document.getElementById('examTime').value;
+
+        if (!subject) {
+          showToast('Subject Required', 'Please enter a subject name', 'error');
+          return;
+        }
+
+        if (!date) {
+          showToast('Date Required', 'Please select an exam date', 'error');
+          return;
+        }
+
+        const exam = {
+          id: Date.now(),
+          subject: subject,
+          date: date,
+          time: time,
+          dateObj: new Date(date + 'T' + time)
+        };
+
+        studyData.exams.push(exam);
+        studyData.exams.sort((a, b) => a.dateObj - b.dateObj);
+
+        // Clear inputs
+        document.getElementById('examSubject').value = '';
+        document.getElementById('examDate').value = '';
+        document.getElementById('examTime').value = '09:00';
+
+        updateSubjectDropdown();
+        updateExamSchedule();
+        updateStats();
+        
+        showToast('Exam Added', `${subject} exam scheduled for ${formatDate(date)}`, 'success');
+      }
+
+      // Delete Exam - NO BROWSER ALERTS
+      function deleteExam(id) {
+        showModal('Delete Exam', `
+          <p>Are you sure you want to delete this exam?</p>
+          <p style="color: var(--error); font-size: 13px;">This will also remove all associated revision topics.</p>
+        `, `
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn" style="background: var(--error); color: white;" onclick="confirmDeleteExam(${id})">Delete</button>
+        `);
+      }
+
+      function confirmDeleteExam(id) {
+        const exam = studyData.exams.find(e => e.id === id);
+        if (exam) {
+          studyData.exams = studyData.exams.filter(e => e.id !== id);
+          studyData.revisionTopics = studyData.revisionTopics.filter(t => t.subject !== exam.subject);
+          
+          updateSubjectDropdown();
+          updateExamSchedule();
+          updateRevisionTracker();
+          updateStats();
+          
+          closeModal();
+          showToast('Exam Deleted', 'Exam and related topics removed', 'success');
+        }
+      }
+
+      // Add Revision Topic
+      function addRevisionTopic() {
+        const name = document.getElementById('topicName').value.trim();
+        const subject = document.getElementById('topicSubject').value;
+        const difficulty = document.getElementById('topicDifficulty').value;
+        const status = document.getElementById('topicStatus').value;
+        const method = document.getElementById('topicMethod').value;
+
+        if (!name) {
+          showToast('Topic Required', 'Please enter a topic name', 'error');
+          return;
+        }
+
+        if (!subject) {
+          showToast('Subject Required', 'Please select a subject', 'error');
+          return;
+        }
+
+        const topic = {
+          id: Date.now(),
+          name: name,
+          subject: subject,
+          difficulty: difficulty,
+          status: status,
+          method: method,
+          progress: status === 'completed' ? 100 : status === 'in-progress' ? 50 : 0,
+          createdAt: new Date()
+        };
+
+        studyData.revisionTopics.push(topic);
+
+        // Clear inputs
+        document.getElementById('topicName').value = '';
+        document.getElementById('topicStatus').value = 'not-started';
+        document.getElementById('topicDifficulty').value = 'medium';
+
+        updateRevisionTracker();
+        updateStats();
+        
+        showToast('Topic Added', `${name} added to revision tracker`, 'success');
+      }
+
+      // Update Topic Status
+      function updateTopicStatus(id, newStatus) {
+        const topic = studyData.revisionTopics.find(t => t.id === id);
+        if (topic) {
+          topic.status = newStatus;
+          topic.progress = newStatus === 'completed' ? 100 : newStatus === 'in-progress' ? 50 : 0;
+          
+          updateRevisionTracker();
+          updateStats();
+          
+          const statusLabels = {
+            'not-started': 'Not Started',
+            'in-progress': 'In Progress',
+            'completed': 'Completed'
+          };
+          
+          showToast('Status Updated', `${topic.name} marked as ${statusLabels[newStatus]}`, 'success');
+        }
+      }
+
+      // Delete Topic - NO BROWSER ALERTS
+      function deleteTopic(id) {
+        const topic = studyData.revisionTopics.find(t => t.id === id);
+        if (topic) {
+          showModal('Delete Revision Topic', `
+            <p>Are you sure you want to delete "${topic.name}"?</p>
+            <p style="color: var(--error); font-size: 13px;">This action cannot be undone.</p>
+          `, `
+            <button class="btn" onclick="closeModal()">Cancel</button>
+            <button class="btn" style="background: var(--error); color: white;" onclick="confirmDeleteTopic(${id})">Delete</button>
+          `);
+        }
+      }
+
+      function confirmDeleteTopic(id) {
+        studyData.revisionTopics = studyData.revisionTopics.filter(t => t.id !== id);
+        
+        updateRevisionTracker();
+        updateStats();
+        
+        closeModal();
+        showToast('Topic Deleted', 'Revision topic removed', 'success');
+      }
+
+      // Filter Revision
+      function filterRevision(filter) {
+        studyData.currentFilter = filter;
+        
+        // Update button states
+        document.querySelectorAll('.btn-group button').forEach(btn => {
+          btn.style.background = 'var(--surface)';
+          btn.style.color = 'var(--text)';
+          btn.style.borderColor = 'var(--border)';
+        });
+        
+        const activeBtn = document.getElementById('filter' + filter.split('-').map(word => 
+          word.charAt(0).toUpperCase() + word.slice(1)
+        ).join(''));
+        
+        if (activeBtn) {
+          activeBtn.style.background = 'var(--primary)';
+          activeBtn.style.color = 'var(--primary-contrast)';
+          activeBtn.style.borderColor = 'var(--primary)';
+        }
+        
+        updateRevisionTracker();
+      }
+
+      // Update Subject Dropdown
+      function updateSubjectDropdown() {
+        const dropdown = document.getElementById('topicSubject');
+        const currentValue = dropdown.value;
+        
+        dropdown.innerHTML = '<option value="">Select subject...</option>';
+        
+        studyData.exams.forEach(exam => {
+          const option = document.createElement('option');
+          option.value = exam.subject;
+          option.textContent = exam.subject;
+          dropdown.appendChild(option);
+        });
+        
+        if (currentValue) {
+          dropdown.value = currentValue;
+        }
+      }
+
+      // Update Exam Schedule
+      function updateExamSchedule() {
+        const container = document.getElementById('examSchedule');
+        
+        if (studyData.exams.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">📅</div>
+              <div class="empty-state-title">No Exams Scheduled</div>
+              <div class="empty-state-message">Add your first exam to get started with your study plan</div>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = studyData.exams.map(exam => {
+          const date = new Date(exam.date);
+          const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          
+          return `
+            <div class="exam-item">
+              <div class="exam-date">
+                <div class="exam-date-day">${date.getDate()}</div>
+                <div class="exam-date-month">${monthNames[date.getMonth()]}</div>
+              </div>
+              <div class="exam-info">
+                <div class="exam-subject">${exam.subject}</div>
+                <div class="exam-time">⏰ ${exam.time} • ${dayNames[date.getDay()]}</div>
+              </div>
+              <div class="exam-actions">
+                <button class="btn" onclick="deleteExam(${exam.id})" title="Delete exam">🗑️</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Update Revision Tracker
+      function updateRevisionTracker() {
+        const container = document.getElementById('revisionTracker');
+        
+        let filteredTopics = studyData.revisionTopics;
+        if (studyData.currentFilter !== 'all') {
+          filteredTopics = studyData.revisionTopics.filter(t => t.status === studyData.currentFilter);
+        }
+
+        if (filteredTopics.length === 0) {
+          const filterLabel = studyData.currentFilter === 'all' ? 'No Revision Topics' : 
+                             studyData.currentFilter === 'not-started' ? 'No Topics Not Started' :
+                             studyData.currentFilter === 'in-progress' ? 'No Topics In Progress' :
+                             'No Topics Completed';
+          
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">✏️</div>
+              <div class="empty-state-title">${filterLabel}</div>
+              <div class="empty-state-message">Add topics to track your revision progress</div>
+            </div>
+          `;
+          return;
+        }
+
+        const methodLabels = {
+          'notes': '📖 Read Notes',
+          'practice': '✍️ Practice Questions',
+          'video': '🎥 Watch Videos',
+          'flashcards': '🃏 Flashcards',
+          'mock-test': '📝 Mock Test',
+          'group-study': '👥 Group Study'
+        };
+
+        container.innerHTML = filteredTopics.map(topic => `
+          <div class="revision-item">
+            <div class="revision-header">
+              <div class="revision-topic">${topic.name}</div>
+            </div>
+            
+            <div class="revision-meta">
+              <div class="revision-badge badge-difficulty difficulty-${topic.difficulty}">
+                ${topic.difficulty.charAt(0).toUpperCase() + topic.difficulty.slice(1)}
+              </div>
+              <div class="revision-badge badge-status status-${topic.status}">
+                ${topic.status.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+              </div>
+              <div class="revision-badge" style="background: var(--bg); border: 1px solid var(--border);">
+                📚 ${topic.subject}
+              </div>
+            </div>
+            
+            <div class="revision-method">${methodLabels[topic.method]}</div>
+            
+            <div class="revision-progress">
+              <div class="revision-progress-bar" style="width: ${topic.progress}%"></div>
+            </div>
+            
+            <div class="revision-actions">
+              ${topic.status !== 'not-started' ? '' : `<button class="btn" onclick="updateTopicStatus(${topic.id}, 'in-progress')">▶️ Start</button>`}
+              ${topic.status !== 'in-progress' ? '' : `<button class="btn" onclick="updateTopicStatus(${topic.id}, 'completed')">✅ Complete</button>`}
+              ${topic.status !== 'completed' ? '' : `<button class="btn" onclick="updateTopicStatus(${topic.id}, 'not-started')">🔄 Reset</button>`}
+              <button class="btn" onclick="deleteTopic(${topic.id})" title="Delete topic">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Update Stats
+      function updateStats() {
+        document.getElementById('totalExams').textContent = studyData.exams.length;
+        
+        // Days until next exam
+        const now = new Date();
+        const nextExam = studyData.exams.find(exam => exam.dateObj > now);
+        if (nextExam) {
+          const daysUntil = Math.ceil((nextExam.dateObj - now) / (1000 * 60 * 60 * 24));
+          document.getElementById('daysUntilNext').textContent = daysUntil;
+        } else {
+          document.getElementById('daysUntilNext').textContent = '-';
+        }
+        
+        document.getElementById('totalTopics').textContent = studyData.revisionTopics.length;
+        
+        const completed = studyData.revisionTopics.filter(t => t.status === 'completed').length;
+        document.getElementById('completedTopics').textContent = completed;
+      }
+
+      // Data Management
+      function saveData() {
+        try {
+          localStorage.setItem('studyPlannerData', JSON.stringify(studyData));
+          showToast('Data Saved', 'Your study plan has been saved successfully', 'success');
+        } catch (error) {
+          showToast('Save Failed', 'Failed to save data. Please try again.', 'error');
+        }
+      }
+
+      function loadData() {
+        try {
+          const saved = localStorage.getItem('studyPlannerData');
+          if (saved) {
+            studyData = JSON.parse(saved);
+            
+            // Convert date strings back to Date objects
+            studyData.exams.forEach(exam => {
+              exam.dateObj = new Date(exam.date + 'T' + exam.time);
+            });
+            
+            studyData.revisionTopics.forEach(topic => {
+              topic.createdAt = new Date(topic.createdAt);
+            });
+            
+            updateSubjectDropdown();
+            updateExamSchedule();
+            updateRevisionTracker();
+            updateStats();
+            
+            showToast('Data Loaded', 'Your study plan has been loaded', 'success');
+          } else {
+            showToast('No Data', 'No saved data found', 'info');
+          }
+        } catch (error) {
+          showToast('Load Failed', 'Failed to load data. Please try again.', 'error');
+        }
+      }
+
+      // Clear Data - NO BROWSER ALERTS
+      function clearData() {
+        showModal('Clear All Data', `
+          <p>Are you sure you want to clear all data?</p>
+          <p style="color: var(--error); font-size: 13px;">This will delete all exams and revision topics. This action cannot be undone.</p>
+        `, `
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn" style="background: var(--error); color: white;" onclick="confirmClearData()">Clear All</button>
+        `);
+      }
+
+      function confirmClearData() {
+        studyData = {
+          exams: [],
+          revisionTopics: [],
+          currentFilter: 'all'
+        };
+        
+        localStorage.removeItem('studyPlannerData');
+        
+        updateSubjectDropdown();
+        updateExamSchedule();
+        updateRevisionTracker();
+        updateStats();
+        
+        closeModal();
+        showToast('Data Cleared', 'All data has been cleared', 'success');
+      }
+
+      // Print Study Plan
+      function printStudyPlan() {
+        window.print();
+        showToast('Print Dialog Opened', 'Select "Save as PDF" to save your study plan', 'info', 6000);
+      }
+
+      // Utility Functions
+      function formatDate(dateString) {
+        const date = new Date(dateString);
+        const options = { year: 'numeric', month: 'long', day: 'numeric' };
+        return date.toLocaleDateString(undefined, options);
+      }
+
+      // Initialize App
+      function init() {
+        loadTheme();
+        
+        // Set default exam date to next week
+        const nextWeek = new Date();
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        document.getElementById('examDate').value = nextWeek.toISOString().split('T')[0];
+        
+        // Load saved data if exists
+        const saved = localStorage.getItem('studyPlannerData');
+        if (saved) {
+          loadData();
+        } else {
+          updateStats();
+        }
+        
+        // Welcome message
+        setTimeout(() => {
+          showToast('Welcome to Study Planner!', 'Add your exams and revision topics to get started', 'success', 4000);
+        }, 1000);
+        
+        console.log('📚 Study Planner initialized - NO browser alerts!');
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+      
+      // Close modal on escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeModal();
+        }
+      });
+
+      // Close modal on overlay click
+      document.getElementById('modalOverlay').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('modalOverlay')) {
+          closeModal();
+        }
+      });
+    </script>
+  </body>
+</html>
